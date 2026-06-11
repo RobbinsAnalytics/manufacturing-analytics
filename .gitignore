@@ -1,0 +1,21 @@
+# Large data files live outside the repo in C:\PortfolioData\
+*.csv
+*.txt
+*.zip
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# SQL Server error/log files
+*.err
+*.log
+
+# VS Code / IDE
+.vscode/
+*.code-workspace
+
+# OS
+Thumbs.db
+.DS_Store
