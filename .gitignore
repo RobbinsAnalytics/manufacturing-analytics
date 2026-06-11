@@ -12,6 +12,9 @@ __pycache__/
 *.err
 *.log
 
+# Claude Code local settings (machine-specific permissions)
+.claude/
+
 # VS Code / IDE
 .vscode/
 *.code-workspace
