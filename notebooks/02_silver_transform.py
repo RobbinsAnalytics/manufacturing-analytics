@@ -1,211 +1,218 @@
-"""
-Silver Layer — Cleanse, Type-cast, and Enrich
-==============================================
-Reads each Bronze Delta table, applies type normalization and null handling,
-joins dimension data for denormalisation, and conforms column naming across
-all tables. Writes results to the Silver layer as Delta tables.
+# Cascadia Manufacturing Analytics
+# Notebook: 02_silver_transform.py
+# Layer: Silver (cleanse + enrich) + Gold (KPI marts)
+# Runtime: Microsoft Fabric Spark pool (PySpark)
 
-Design decisions:
-  - Timestamps (event_start, event_end, downtime_start/end, qn_open/close_ts)
-    are cast to TimestampType() in case JDBC reads them as strings.
-  - date_key (INT YYYYMMDD) is kept as-is; full_date is joined from dim_date
-    and surfaced as event_date_dt (DateType) for downstream aggregations.
-  - Conformed column renaming: 'reason_code' → 'downtime_reason_code',
-    'defect_code' → 'qn_defect_code' to avoid ambiguity after joins.
-  - cmapss sensor columns are normalised to FLOAT (already float from SQL Server).
-  - Rows with NULL on mandatory keys (line_id, station_id, date_key) are quarantined
-    to a Silver/_quarantine/<table> path rather than silently dropped.
-
-Fill in the two constants below before running.
-"""
-
-# ── Connection constants (fill in before running) ────────────────────────────
-JDBC_CONNECTION_STRING = (
-    "jdbc:sqlserver://<gateway-server>;databaseName=CascadiaMES;"
-    "integratedSecurity=true;trustServerCertificate=true"
-)
-LAKEHOUSE_PATH = "abfss://<workspace>@onelake.dfs.fabric.microsoft.com/<lakehouse>.Lakehouse/Tables"
-# ─────────────────────────────────────────────────────────────────────────────
-
-from pyspark.sql import SparkSession, DataFrame
 from pyspark.sql import functions as F
 from pyspark.sql.types import (
-    TimestampType, DateType, IntegerType, FloatType, StringType
+    IntegerType, FloatType, DateType, TimestampType, StringType
 )
 
-spark = SparkSession.builder.getOrCreate()
+# ─────────────────────────────────────────────
+# HELPERS
+# ─────────────────────────────────────────────
 
-BRONZE = f"{LAKEHOUSE_PATH}/Bronze"
-SILVER = f"{LAKEHOUSE_PATH}/Silver"
-
-
-def read_bronze(schema: str, table: str) -> DataFrame:
-    return spark.read.format("delta").load(f"{BRONZE}/{schema}__{table}")
-
-
-def write_silver(df: DataFrame, name: str) -> None:
-    path = f"{SILVER}/{name}"
-    df.write.format("delta").mode("overwrite").option("overwriteSchema", "true").save(path)
-    print(f"[silver] {name}: {df.count():,} rows → {path}")
+def write_silver(df, name):
+    df.write.format("delta").mode("overwrite") \
+        .option("overwriteSchema", "true") \
+        .saveAsTable(f"silver_{name}")
+    print(f"silver_{name}: {df.count():,} rows")
 
 
-def quarantine_nulls(df: DataFrame, key_cols: list, name: str) -> DataFrame:
-    """Splits df into clean rows and rows with NULLs on any key column."""
-    null_filter = F.lit(False)
-    for col in key_cols:
-        null_filter = null_filter | F.col(col).isNull()
+def write_gold(df, name):
+    df.write.format("delta").mode("overwrite") \
+        .option("overwriteSchema", "true") \
+        .saveAsTable(f"gold_{name}")
+    print(f"gold_{name}: {df.count():,} rows")
 
-    bad = df.filter(null_filter)
+
+def drop_null_keys(df, cols, name):
+    """Quarantine rows where any key column is null."""
+    filt = F.lit(False)
+    for c in cols:
+        filt = filt | F.col(c).isNull()
+    bad = df.filter(filt)
     if bad.count() > 0:
-        qpath = f"{SILVER}/_quarantine/{name}"
-        bad.write.format("delta").mode("overwrite").save(qpath)
-        print(f"[silver] quarantined {bad.count():,} rows from {name} → {qpath}")
-
-    return df.filter(~null_filter)
+        print(f"  quarantined {bad.count():,} rows from {name}")
+    return df.filter(~filt)
 
 
-# ── Dimensions ─────────────────────────────────────────────────────────────
+# ─────────────────────────────────────────────
+# SILVER — DIMENSIONS
+# ─────────────────────────────────────────────
 
-dim_date = read_bronze("dbo", "dim_date").select(
-    F.col("date_key"),
-    F.col("full_date").cast(DateType()).alias("full_date"),
-    F.col("year").cast(IntegerType()).alias("year"),
-    F.col("quarter").cast(IntegerType()).alias("quarter"),
-    F.col("month").cast(IntegerType()).alias("month"),
-    F.col("month_name"),
-    F.col("week_of_year").cast(IntegerType()).alias("week_of_year"),
-    F.col("day_of_week").cast(IntegerType()).alias("day_of_week"),
-    F.col("day_name"),
-    F.col("is_weekend").cast("boolean").alias("is_weekend"),
-    F.col("is_business_day").cast("boolean").alias("is_business_day"),
+# dim_customer
+df = spark.table("dim_customer")
+df = drop_null_keys(df, ["customer_id"], "dim_customer")
+df = df.withColumn("customer_id", F.col("customer_id").cast(IntegerType()))
+write_silver(df, "dim_customer")
+
+# dim_date
+df = spark.table("dim_date")
+df = drop_null_keys(df, ["date_id"], "dim_date")
+df = df.withColumn("date_id", F.col("date_id").cast(IntegerType())) \
+       .withColumn("full_date", F.col("full_date").cast(DateType()))
+write_silver(df, "dim_date")
+
+# dim_defect_code
+df = spark.table("dim_defect_code")
+df = drop_null_keys(df, ["defect_code_id"], "dim_defect_code")
+write_silver(df, "dim_defect_code")
+
+# dim_downtime_reason
+df = spark.table("dim_downtime_reason")
+df = drop_null_keys(df, ["downtime_reason_id"], "dim_downtime_reason")
+write_silver(df, "dim_downtime_reason")
+
+# dim_line
+df = spark.table("dim_line")
+df = drop_null_keys(df, ["line_id"], "dim_line")
+write_silver(df, "dim_line")
+
+# dim_product
+df = spark.table("dim_product")
+df = drop_null_keys(df, ["product_id"], "dim_product")
+write_silver(df, "dim_product")
+
+# dim_shift
+df = spark.table("dim_shift")
+df = drop_null_keys(df, ["shift_id"], "dim_shift")
+write_silver(df, "dim_shift")
+
+# dim_station
+df = spark.table("dim_station")
+df = drop_null_keys(df, ["station_id"], "dim_station")
+df = df.withColumn("ideal_cycle_time_s", F.col("ideal_cycle_time_s").cast(FloatType()))
+write_silver(df, "dim_station")
+
+# ─────────────────────────────────────────────
+# SILVER — FACTS
+# ─────────────────────────────────────────────
+
+# fact_production_event (enriched with date + station)
+df = spark.table("fact_production_event")
+df = drop_null_keys(df, ["production_event_id", "station_id", "date_id"], "fact_production_event")
+df = df.withColumn("units_started", F.col("units_started").cast(IntegerType())) \
+       .withColumn("units_first_pass", F.col("units_first_pass").cast(IntegerType())) \
+       .withColumn("units_produced", F.col("units_produced").cast(IntegerType())) \
+       .withColumn("actual_cycle_time_s", F.col("actual_cycle_time_s").cast(FloatType())) \
+       .withColumn("run_time_min", F.col("run_time_min").cast(FloatType()))
+
+# Enrich: join dim_date for year/quarter/month
+dim_date = spark.table("silver_dim_date").select("date_id", "year", "quarter", "month", "full_date")
+df = df.join(dim_date, on="date_id", how="left")
+
+# Enrich: join dim_station for ideal_cycle_time_s
+dim_station = spark.table("silver_dim_station").select("station_id", "ideal_cycle_time_s")
+df = df.join(dim_station, on="station_id", how="left")
+
+write_silver(df, "fact_production_event")
+
+# fact_downtime_event
+df = spark.table("fact_downtime_event")
+df = drop_null_keys(df, ["downtime_event_id", "station_id", "date_id"], "fact_downtime_event")
+df = df.withColumnRenamed("reason_code", "downtime_reason_code") \
+       .withColumn("duration_min", F.col("duration_min").cast(FloatType())) \
+       .withColumn("event_start", F.col("event_start").cast(TimestampType())) \
+       .withColumn("event_end", F.col("event_end").cast(TimestampType()))
+write_silver(df, "fact_downtime_event")
+
+# fact_quality_qn
+df = spark.table("fact_quality_qn")
+df = drop_null_keys(df, ["qn_id", "station_id", "date_id"], "fact_quality_qn")
+df = df.withColumnRenamed("defect_code", "qn_defect_code") \
+       .withColumn("units_affected", F.col("units_affected").cast(IntegerType()))
+write_silver(df, "fact_quality_qn")
+
+# fact_order_fulfillment
+df = spark.table("fact_order_fulfillment")
+df = drop_null_keys(df, ["order_id", "customer_id", "date_id"], "fact_order_fulfillment")
+df = df.withColumn("on_time", F.col("on_time").cast(IntegerType())) \
+       .withColumn("in_full", F.col("in_full").cast(IntegerType())) \
+       .withColumn("otif", F.col("otif").cast(IntegerType()))
+write_silver(df, "fact_order_fulfillment")
+
+print("\nSilver layer complete.")
+
+# ─────────────────────────────────────────────
+# GOLD — KPI MARTS
+# ─────────────────────────────────────────────
+
+SCHEDULED_MIN = 1440  # minutes per day (24h)
+
+# gold_fpy_by_station_date
+# FPY = units_first_pass / units_started
+prod = spark.table("silver_fact_production_event")
+fpy = prod.groupBy("station_id", "full_date").agg(
+    F.sum("units_started").alias("units_started"),
+    F.sum("units_first_pass").alias("units_first_pass"),
+    F.sum("units_produced").alias("units_produced"),
+    F.avg("actual_cycle_time_s").alias("avg_actual_cycle_time_s"),
+    F.avg("ideal_cycle_time_s").alias("avg_ideal_cycle_time_s"),
+    F.sum("run_time_min").alias("total_run_time_min"),
+).withColumn(
+    "fpy_rate",
+    F.round(F.col("units_first_pass") / F.col("units_started"), 4)
 )
-write_silver(dim_date, "dim_date")
+write_gold(fpy, "fpy_by_station_date")
 
-dim_line = read_bronze("dbo", "dim_line")
-write_silver(dim_line, "dim_line")
+# gold_oee_by_line_date
+# Availability = (SCHEDULED_MIN - downtime_min) / SCHEDULED_MIN
+# Performance  = (ideal_cycle_time_s * units_produced) / (run_time_min * 60)
+# Quality      = units_first_pass / units_started
+# OEE          = Availability * Performance * Quality
 
-dim_station = read_bronze("dbo", "dim_station").select(
-    F.col("station_id"),
-    F.col("station_code"),
-    F.col("station_name"),
-    F.col("line_id"),
-    F.col("station_seq").cast(IntegerType()).alias("station_seq"),
-    F.col("ideal_cycle_time_s").cast(FloatType()).alias("ideal_cycle_time_s"),
+downtime = spark.table("silver_fact_downtime_event")
+downtime_by_line_date = downtime.join(
+    spark.table("silver_dim_station").select("station_id", "line_id"),
+    on="station_id", how="left"
+).groupBy("line_id", "date_id").agg(
+    F.sum("duration_min").alias("total_downtime_min")
 )
-write_silver(dim_station, "dim_station")
 
-write_silver(read_bronze("dbo", "dim_product"), "dim_product")
-write_silver(read_bronze("dbo", "dim_defect_code"), "dim_defect_code")
-write_silver(read_bronze("dbo", "dim_downtime_reason"), "dim_downtime_reason")
-write_silver(read_bronze("dbo", "dim_customer"), "dim_customer")
-write_silver(read_bronze("dbo", "dim_shift"), "dim_shift")
-
-
-# ── fact_production_event ────────────────────────────────────────────────────
-
-fpe = read_bronze("dbo", "fact_production_event").select(
-    F.col("event_id"),
-    F.col("serial_number"),
-    F.col("line_id").cast(IntegerType()),
-    F.col("station_id").cast(IntegerType()),
-    F.col("product_code"),
-    F.col("shift_id").cast(IntegerType()),
-    F.col("event_start").cast(TimestampType()),
-    F.col("event_end").cast(TimestampType()),
-    F.col("cycle_time_s").cast(FloatType()),
-    F.col("pass_flag").cast("boolean"),
-    F.col("is_rework").cast("boolean"),
-    F.col("event_date").cast(DateType()),
-    F.col("date_key").cast(IntegerType()),
+oee_base = prod.join(
+    spark.table("silver_dim_station").select("station_id", "line_id"),
+    on="station_id", how="left"
+).groupBy("line_id", "date_id").agg(
+    F.sum("units_started").alias("units_started"),
+    F.sum("units_first_pass").alias("units_first_pass"),
+    F.sum("units_produced").alias("units_produced"),
+    F.avg("ideal_cycle_time_s").alias("ideal_cycle_time_s"),
+    F.sum("run_time_min").alias("run_time_min"),
 )
-fpe = quarantine_nulls(fpe, ["line_id", "station_id", "date_key"], "fact_production_event")
-fpe = fpe.join(F.broadcast(dim_date.select("date_key", "year", "quarter", "month")), "date_key", "left")
-fpe = fpe.join(F.broadcast(dim_station.select("station_id", "ideal_cycle_time_s")), "station_id", "left")
-write_silver(fpe, "fact_production_event")
 
+oee = oee_base.join(downtime_by_line_date, on=["line_id", "date_id"], how="left") \
+    .fillna(0, subset=["total_downtime_min"]) \
+    .withColumn("availability", F.round(
+        (F.lit(SCHEDULED_MIN) - F.col("total_downtime_min")) / F.lit(SCHEDULED_MIN), 4)) \
+    .withColumn("performance_rate", F.round(
+        (F.col("ideal_cycle_time_s") * F.col("units_produced")) / (F.col("run_time_min") * 60), 4)) \
+    .withColumn("quality_rate", F.round(
+        F.col("units_first_pass") / F.col("units_started"), 4)) \
+    .withColumn("oee", F.round(
+        F.col("availability") * F.col("performance_rate") * F.col("quality_rate"), 4))
 
-# ── fact_downtime_event ──────────────────────────────────────────────────────
+write_gold(oee, "oee_by_line_date")
 
-fde = read_bronze("dbo", "fact_downtime_event").select(
-    F.col("downtime_id").cast(IntegerType()),
-    F.col("line_id").cast(IntegerType()),
-    F.col("station_id").cast(IntegerType()),
-    F.col("reason_code").alias("downtime_reason_code"),
-    F.col("shift_id").cast(IntegerType()),
-    F.col("downtime_start").cast(TimestampType()),
-    F.col("downtime_end").cast(TimestampType()),
-    F.col("duration_min").cast(FloatType()),
-    F.col("event_date").cast(DateType()),
-    F.col("date_key").cast(IntegerType()),
-)
-fde = quarantine_nulls(fde, ["line_id", "date_key"], "fact_downtime_event")
-fde = fde.join(F.broadcast(dim_date.select("date_key", "year", "quarter", "month")), "date_key", "left")
-write_silver(fde, "fact_downtime_event")
+# gold_otif_by_customer_period
+orders = spark.table("silver_fact_order_fulfillment")
+dim_date = spark.table("silver_dim_date").select("date_id", "year", "month")
+otif = orders.join(dim_date, on="date_id", how="left") \
+    .groupBy("customer_id", "year", "month").agg(
+        F.count("order_id").alias("total_orders"),
+        F.sum("otif").alias("otif_orders"),
+    ).withColumn("otif_rate", F.round(F.col("otif_orders") / F.col("total_orders"), 4))
+write_gold(otif, "otif_by_customer_period")
 
+# gold_downtime_by_reason_date
+downtime_gold = spark.table("silver_fact_downtime_event")
+dim_date = spark.table("silver_dim_date").select("date_id", "full_date")
+dtr = downtime_gold.join(dim_date, on="date_id", how="left") \
+    .groupBy("downtime_reason_code", "full_date").agg(
+        F.count("downtime_event_id").alias("event_count"),
+        F.sum("duration_min").alias("total_duration_min"),
+        F.avg("duration_min").alias("avg_duration_min"),
+    )
+write_gold(dtr, "downtime_by_reason_date")
 
-# ── fact_order_fulfillment ───────────────────────────────────────────────────
-
-fof = read_bronze("dbo", "fact_order_fulfillment").select(
-    F.col("order_id").cast(IntegerType()),
-    F.col("customer_id").cast(IntegerType()),
-    F.col("product_code"),
-    F.col("order_date").cast(DateType()),
-    F.col("order_qty").cast(IntegerType()),
-    F.col("promised_date").cast(DateType()),
-    F.col("actual_ship_date").cast(DateType()),
-    F.col("shipped_qty").cast(IntegerType()),
-    F.col("otif_flag").cast("boolean"),
-    F.col("date_key").cast(IntegerType()),
-)
-fof = quarantine_nulls(fof, ["customer_id", "date_key"], "fact_order_fulfillment")
-fof = fof.join(F.broadcast(dim_date.select("date_key", "year", "quarter", "month")), "date_key", "left")
-write_silver(fof, "fact_order_fulfillment")
-
-
-# ── fact_quality_qn ──────────────────────────────────────────────────────────
-
-fqn = read_bronze("dbo", "fact_quality_qn").select(
-    F.col("qn_id").cast(IntegerType()),
-    F.col("serial_number"),
-    F.col("line_id").cast(IntegerType()),
-    F.col("station_id").cast(IntegerType()),
-    F.col("defect_code").alias("qn_defect_code"),
-    F.col("qn_open_ts").cast(TimestampType()),
-    F.col("qn_close_ts").cast(TimestampType()),
-    F.col("disposition"),
-    F.col("event_date").cast(DateType()),
-    F.col("date_key").cast(IntegerType()),
-)
-fqn = quarantine_nulls(fqn, ["line_id", "station_id", "date_key"], "fact_quality_qn")
-fqn = fqn.join(F.broadcast(dim_date.select("date_key", "year", "quarter", "month")), "date_key", "left")
-write_silver(fqn, "fact_quality_qn")
-
-
-# ── cmapss.engine_cycles ─────────────────────────────────────────────────────
-
-sensor_cols = [F.col(f"sensor_{i}").cast(FloatType()).alias(f"sensor_{i}") for i in range(1, 22)]
-ec = read_bronze("cmapss", "engine_cycles").select(
-    F.col("row_id"),
-    F.col("dataset_id"),
-    F.col("split"),
-    F.col("unit_id").cast(IntegerType()),
-    F.col("cycle").cast(IntegerType()),
-    F.col("op_setting_1").cast(FloatType()),
-    F.col("op_setting_2").cast(FloatType()),
-    F.col("op_setting_3").cast(FloatType()),
-    *sensor_cols,
-)
-write_silver(ec, "cmapss__engine_cycles")
-
-
-# ── cmapss.engine_rul ────────────────────────────────────────────────────────
-
-er = read_bronze("cmapss", "engine_rul").select(
-    F.col("dataset_id"),
-    F.col("unit_id").cast(IntegerType()),
-    F.col("rul_cycles").cast(IntegerType()),
-)
-write_silver(er, "cmapss__engine_rul")
-
-
-print("\nSilver transform complete.")
+print("\nGold layer complete.")

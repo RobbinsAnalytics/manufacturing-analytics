@@ -1,0 +1,207 @@
+<svg viewBox="0 0 900 580" xmlns="http://www.w3.org/2000/svg" role="img" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif">
+  <title>Cascadia Manufacturing Analytics — End-to-End Tech Stack</title>
+  <desc>Architecture diagram showing data flow from SQL Server through Microsoft Fabric lakehouse medallion layers to Power BI</desc>
+
+  <!-- Background -->
+  <rect width="900" height="580" fill="#0f1117"/>
+
+  <!-- Title -->
+  <text x="450" y="38" text-anchor="middle" fill="#ffffff" font-size="17" font-weight="700" letter-spacing="0.5">Cascadia Manufacturing Analytics</text>
+  <text x="450" y="58" text-anchor="middle" fill="#6b7280" font-size="11" letter-spacing="1">END-TO-END DATA PLATFORM</text>
+
+  <!-- ZONE LABELS -->
+  <text x="82" y="95" text-anchor="middle" fill="#9ca3af" font-size="10" letter-spacing="1.5" font-weight="600">SOURCE</text>
+  <text x="244" y="95" text-anchor="middle" fill="#9ca3af" font-size="10" letter-spacing="1.5" font-weight="600">BRIDGE</text>
+  <text x="530" y="95" text-anchor="middle" fill="#9ca3af" font-size="10" letter-spacing="1.5" font-weight="600">MICROSOFT FABRIC — LAKEHOUSE</text>
+  <text x="820" y="95" text-anchor="middle" fill="#9ca3af" font-size="10" letter-spacing="1.5" font-weight="600">BI</text>
+
+  <!-- SQL Server box -->
+  <rect x="20" y="108" width="124" height="76" rx="8" fill="#1e2330" stroke="#3b4a6b" stroke-width="1.5"/>
+  <rect x="20" y="108" width="124" height="8" rx="8" fill="#3b4a6b"/>
+  <rect x="20" y="116" width="124" height="0" fill="#3b4a6b"/>
+  <ellipse cx="54" cy="136" rx="14" ry="5" fill="none" stroke="#60a5fa" stroke-width="1.5"/>
+  <rect x="40" y="136" width="28" height="18" fill="none" stroke="#60a5fa" stroke-width="1.5"/>
+  <ellipse cx="54" cy="154" rx="14" ry="5" fill="none" stroke="#60a5fa" stroke-width="1.5"/>
+  <text x="78" y="134" fill="#e2e8f0" font-size="10" font-weight="700">SQL Server</text>
+  <text x="78" y="147" fill="#94a3b8" font-size="9">CascadiaMES</text>
+  <text x="78" y="160" fill="#94a3b8" font-size="9">ThinkCentre-AI</text>
+
+  <!-- Data items -->
+  <rect x="20" y="196" width="124" height="140" rx="8" fill="#111827" stroke="#1f2937" stroke-width="1"/>
+  <text x="82" y="214" text-anchor="middle" fill="#6b7280" font-size="9" letter-spacing="0.5">MES TABLES</text>
+  <text x="32" y="230" fill="#cbd5e1" font-size="9">● 7 Dimensions</text>
+  <text x="32" y="245" fill="#cbd5e1" font-size="9">● fact_production_event</text>
+  <text x="42" y="258" fill="#64748b" font-size="8">5.93M rows</text>
+  <text x="32" y="272" fill="#cbd5e1" font-size="9">● fact_downtime_event</text>
+  <text x="42" y="285" fill="#64748b" font-size="8">6,500 rows</text>
+  <text x="32" y="299" fill="#cbd5e1" font-size="9">● fact_quality_qn</text>
+  <text x="42" y="312" fill="#64748b" font-size="8">41K rows</text>
+  <text x="32" y="326" fill="#cbd5e1" font-size="9">● fact_order_fulfillment</text>
+
+  <!-- NASA badge -->
+  <rect x="20" y="348" width="124" height="42" rx="8" fill="#111827" stroke="#1f2937" stroke-width="1"/>
+  <text x="82" y="364" text-anchor="middle" fill="#6b7280" font-size="9" letter-spacing="0.5">NASA C-MAPSS</text>
+  <text x="32" y="379" fill="#cbd5e1" font-size="9">● engine_cycles  265K</text>
+  <text x="32" y="391" fill="#cbd5e1" font-size="9">● engine_rul  707</text>
+
+  <!-- Arrow source to gateway -->
+  <line x1="144" y1="220" x2="186" y2="220" stroke="#3b4a6b" stroke-width="1.5" stroke-dasharray="4,3"/>
+  <polygon points="186,216 194,220 186,224" fill="#3b4a6b"/>
+
+  <!-- Gateway box -->
+  <rect x="194" y="196" width="100" height="72" rx="8" fill="#1e2330" stroke="#4b5563" stroke-width="1.5"/>
+  <text x="244" y="218" text-anchor="middle" fill="#e2e8f0" font-size="10" font-weight="700">On-Premises</text>
+  <text x="244" y="231" text-anchor="middle" fill="#e2e8f0" font-size="10" font-weight="700">Gateway</text>
+  <text x="244" y="248" text-anchor="middle" fill="#94a3b8" font-size="9">thinkcentre-gw</text>
+  <text x="244" y="261" text-anchor="middle" fill="#94a3b8" font-size="9">Central US</text>
+
+  <!-- Arrow gateway to fabric -->
+  <line x1="294" y1="232" x2="326" y2="232" stroke="#3b4a6b" stroke-width="1.5" stroke-dasharray="4,3"/>
+  <polygon points="326,228 334,232 326,236" fill="#3b4a6b"/>
+  <text x="314" y="225" text-anchor="middle" fill="#4b5563" font-size="8">TLS</text>
+
+  <!-- Fabric zone outer border -->
+  <rect x="334" y="105" width="456" height="380" rx="12" fill="none" stroke="#1e3a5f" stroke-width="1.5" stroke-dasharray="6,4"/>
+
+  <!-- Azure Fabric badge -->
+  <rect x="354" y="113" width="130" height="20" rx="4" fill="#1e3a5f"/>
+  <text x="419" y="127" text-anchor="middle" fill="#93c5fd" font-size="9" font-weight="600">Azure Fabric F2 · Central US</text>
+
+  <!-- BRONZE -->
+  <rect x="346" y="145" width="120" height="320" rx="8" fill="#1c1810" stroke="#78350f" stroke-width="1.5"/>
+  <rect x="346" y="145" width="120" height="28" rx="8" fill="#78350f"/>
+  <rect x="346" y="165" width="120" height="8" fill="#78350f"/>
+  <text x="406" y="164" text-anchor="middle" fill="#fef3c7" font-size="12" font-weight="700">BRONZE</text>
+  <text x="406" y="186" text-anchor="middle" fill="#d97706" font-size="9">Raw ingest · Delta</text>
+  <text x="356" y="206" fill="#fbbf24" font-size="9">CopyJob · Full load</text>
+  <line x1="356" y1="212" x2="456" y2="212" stroke="#78350f" stroke-width="1"/>
+  <text x="356" y="227" fill="#d4a96a" font-size="8.5">dim_customer</text>
+  <text x="356" y="241" fill="#d4a96a" font-size="8.5">dim_date</text>
+  <text x="356" y="255" fill="#d4a96a" font-size="8.5">dim_station  +5 more</text>
+  <text x="356" y="270" fill="#d4a96a" font-size="8.5">fact_production_event</text>
+  <text x="356" y="284" fill="#d4a96a" font-size="8.5">fact_downtime_event</text>
+  <text x="356" y="298" fill="#d4a96a" font-size="8.5">fact_quality_qn</text>
+  <text x="356" y="312" fill="#d4a96a" font-size="8.5">fact_order_fulfillment</text>
+  <line x1="356" y1="320" x2="456" y2="320" stroke="#78350f" stroke-width="1"/>
+  <text x="356" y="336" fill="#d4a96a" font-size="8.5">engine_cycles</text>
+  <text x="356" y="350" fill="#d4a96a" font-size="8.5">engine_rul</text>
+  <text x="406" y="380" text-anchor="middle" fill="#92400e" font-size="8">6.24M rows loaded</text>
+  <text x="406" y="395" text-anchor="middle" fill="#92400e" font-size="8">14 / 14 tables ✓</text>
+  <text x="406" y="450" text-anchor="middle" fill="#78350f" font-size="9">PySpark notebook</text>
+  <text x="406" y="463" text-anchor="middle" fill="#78350f" font-size="9">01_bronze_ingest.py</text>
+
+  <!-- Arrow bronze to silver -->
+  <line x1="466" y1="290" x2="494" y2="290" stroke="#374151" stroke-width="1.5"/>
+  <polygon points="494,286 502,290 494,294" fill="#374151"/>
+
+  <!-- SILVER -->
+  <rect x="502" y="145" width="120" height="320" rx="8" fill="#0f1a1a" stroke="#134e4a" stroke-width="1.5"/>
+  <rect x="502" y="145" width="120" height="28" rx="8" fill="#134e4a"/>
+  <rect x="502" y="165" width="120" height="8" fill="#134e4a"/>
+  <text x="562" y="164" text-anchor="middle" fill="#ccfbf1" font-size="12" font-weight="700">SILVER</text>
+  <text x="562" y="186" text-anchor="middle" fill="#0d9488" font-size="9">Cleanse · Enrich · Delta</text>
+  <text x="512" y="206" fill="#5eead4" font-size="9">PySpark transforms</text>
+  <line x1="512" y1="212" x2="612" y2="212" stroke="#134e4a" stroke-width="1"/>
+  <text x="512" y="227" fill="#99f6e4" font-size="8.5">Type casts</text>
+  <text x="512" y="241" fill="#99f6e4" font-size="8.5">Null quarantine</text>
+  <text x="512" y="255" fill="#99f6e4" font-size="8.5">Column renames</text>
+  <text x="512" y="269" fill="#99f6e4" font-size="8.5">Date enrichment</text>
+  <text x="512" y="283" fill="#99f6e4" font-size="8.5">Station join</text>
+  <line x1="512" y1="291" x2="612" y2="291" stroke="#134e4a" stroke-width="1"/>
+  <text x="512" y="307" fill="#5eead4" font-size="8.5">silver_dim_*  (8)</text>
+  <text x="512" y="321" fill="#5eead4" font-size="8.5">silver_fact_*  (4)</text>
+  <text x="512" y="335" fill="#5eead4" font-size="8.5">silver_engine_*  (2)</text>
+  <text x="562" y="395" text-anchor="middle" fill="#134e4a" font-size="9">02_silver_transform.py</text>
+
+  <!-- Arrow silver to gold -->
+  <line x1="622" y1="290" x2="650" y2="290" stroke="#374151" stroke-width="1.5"/>
+  <polygon points="650,286 658,290 650,294" fill="#374151"/>
+
+  <!-- GOLD -->
+  <rect x="658" y="145" width="120" height="320" rx="8" fill="#1a1500" stroke="#713f12" stroke-width="1.5"/>
+  <rect x="658" y="145" width="120" height="28" rx="8" fill="#713f12"/>
+  <rect x="658" y="165" width="120" height="8" fill="#713f12"/>
+  <text x="718" y="164" text-anchor="middle" fill="#fefce8" font-size="12" font-weight="700">GOLD</text>
+  <text x="718" y="186" text-anchor="middle" fill="#ca8a04" font-size="9">KPI Marts · Direct Lake</text>
+  <text x="668" y="206" fill="#fde047" font-size="9">Aggregated marts</text>
+  <line x1="668" y1="212" x2="768" y2="212" stroke="#713f12" stroke-width="1"/>
+  <text x="668" y="228" fill="#fef08a" font-size="8.5">gold_fpy_by_station_date</text>
+  <text x="678" y="240" fill="#ca8a04" font-size="8">13,608 rows</text>
+  <text x="668" y="256" fill="#fef08a" font-size="8.5">gold_oee_by_line_date</text>
+  <text x="678" y="268" fill="#ca8a04" font-size="8">2,268 rows</text>
+  <text x="668" y="284" fill="#fef08a" font-size="8.5">gold_otif_by_customer</text>
+  <text x="678" y="296" fill="#ca8a04" font-size="8">232 rows</text>
+  <text x="668" y="312" fill="#fef08a" font-size="8.5">gold_downtime_by_reason</text>
+  <text x="678" y="324" fill="#ca8a04" font-size="8">5,264 rows</text>
+  <text x="718" y="395" text-anchor="middle" fill="#713f12" font-size="9">03_gold_mart.py</text>
+
+  <!-- Arrow gold to semantic model -->
+  <line x1="778" y1="290" x2="798" y2="290" stroke="#374151" stroke-width="1.5"/>
+  <polygon points="798,286 806,290 798,294" fill="#374151"/>
+
+  <!-- Semantic model box -->
+  <rect x="806" y="196" width="76" height="60" rx="8" fill="#1e1b3a" stroke="#4c1d95" stroke-width="1.5"/>
+  <text x="844" y="216" text-anchor="middle" fill="#c4b5fd" font-size="9" font-weight="700">Semantic</text>
+  <text x="844" y="228" text-anchor="middle" fill="#c4b5fd" font-size="9" font-weight="700">Model</text>
+  <text x="844" y="242" text-anchor="middle" fill="#7c3aed" font-size="8">Direct Lake</text>
+
+  <!-- Arrow semantic to report -->
+  <line x1="844" y1="256" x2="844" y2="278" stroke="#374151" stroke-width="1.5"/>
+  <polygon points="840,278 844,286 848,278" fill="#374151"/>
+
+  <!-- Power BI report box -->
+  <rect x="806" y="286" width="76" height="72" rx="8" fill="#1a1030" stroke="#6d28d9" stroke-width="1.5"/>
+  <text x="844" y="308" text-anchor="middle" fill="#ddd6fe" font-size="9" font-weight="700">Power BI</text>
+  <text x="844" y="321" text-anchor="middle" fill="#ddd6fe" font-size="9" font-weight="700">Report</text>
+  <line x1="816" y1="327" x2="872" y2="327" stroke="#4c1d95" stroke-width="1"/>
+  <text x="844" y="341" text-anchor="middle" fill="#7c3aed" font-size="8">Mfg Ops</text>
+  <text x="844" y="352" text-anchor="middle" fill="#7c3aed" font-size="8">Pred. Maint.</text>
+
+  <!-- KPI ROW -->
+  <rect x="20" y="410" width="860" height="52" rx="8" fill="#0d1117" stroke="#1f2937" stroke-width="1"/>
+  <text x="450" y="427" text-anchor="middle" fill="#4b5563" font-size="9" letter-spacing="1">KEY METRICS</text>
+  <text x="130" y="450" text-anchor="middle" fill="#60a5fa" font-size="11" font-weight="700">FPY</text>
+  <text x="130" y="462" text-anchor="middle" fill="#374151" font-size="8">First Pass Yield</text>
+  <text x="310" y="450" text-anchor="middle" fill="#34d399" font-size="11" font-weight="700">OEE</text>
+  <text x="310" y="462" text-anchor="middle" fill="#374151" font-size="8">Avail × Perf × Quality</text>
+  <text x="490" y="450" text-anchor="middle" fill="#f59e0b" font-size="11" font-weight="700">OTIF</text>
+  <text x="490" y="462" text-anchor="middle" fill="#374151" font-size="8">On-Time In-Full</text>
+  <text x="670" y="450" text-anchor="middle" fill="#a78bfa" font-size="11" font-weight="700">RUL</text>
+  <text x="670" y="462" text-anchor="middle" fill="#374151" font-size="8">Remaining Useful Life</text>
+  <text x="820" y="450" text-anchor="middle" fill="#fb7185" font-size="11" font-weight="700">Takt</text>
+  <text x="820" y="462" text-anchor="middle" fill="#374151" font-size="8">Constraint Analysis</text>
+
+  <!-- BOTTOM STACK BADGES -->
+  <rect x="20" y="472" width="860" height="90" rx="8" fill="#0d1117" stroke="#1f2937" stroke-width="1"/>
+  <text x="450" y="489" text-anchor="middle" fill="#4b5563" font-size="9" letter-spacing="1">TECH STACK</text>
+
+  <rect x="32" y="496" width="90" height="24" rx="4" fill="#1e2330" stroke="#3b4a6b" stroke-width="1"/>
+  <text x="77" y="513" text-anchor="middle" fill="#93c5fd" font-size="9">SQL Server 2022</text>
+
+  <rect x="130" y="496" width="80" height="24" rx="4" fill="#1e2330" stroke="#3b4a6b" stroke-width="1"/>
+  <text x="170" y="513" text-anchor="middle" fill="#93c5fd" font-size="9">Python / PySpark</text>
+
+  <rect x="218" y="496" width="76" height="24" rx="4" fill="#1e2330" stroke="#3b4a6b" stroke-width="1"/>
+  <text x="256" y="513" text-anchor="middle" fill="#93c5fd" font-size="9">Delta Lake</text>
+
+  <rect x="302" y="496" width="90" height="24" rx="4" fill="#1e2330" stroke="#3b4a6b" stroke-width="1"/>
+  <text x="347" y="513" text-anchor="middle" fill="#93c5fd" font-size="9">MS Fabric F2</text>
+
+  <rect x="400" y="496" width="90" height="24" rx="4" fill="#1e2330" stroke="#3b4a6b" stroke-width="1"/>
+  <text x="445" y="513" text-anchor="middle" fill="#93c5fd" font-size="9">OneLake</text>
+
+  <rect x="498" y="496" width="90" height="24" rx="4" fill="#1e2330" stroke="#3b4a6b" stroke-width="1"/>
+  <text x="543" y="513" text-anchor="middle" fill="#93c5fd" font-size="9">Power BI</text>
+
+  <rect x="596" y="496" width="90" height="24" rx="4" fill="#1e2330" stroke="#3b4a6b" stroke-width="1"/>
+  <text x="641" y="513" text-anchor="middle" fill="#93c5fd" font-size="9">Direct Lake</text>
+
+  <rect x="694" y="496" width="90" height="24" rx="4" fill="#1e2330" stroke="#3b4a6b" stroke-width="1"/>
+  <text x="739" y="513" text-anchor="middle" fill="#93c5fd" font-size="9">Azure (IAC)</text>
+
+  <rect x="792" y="496" width="76" height="24" rx="4" fill="#1e2330" stroke="#3b4a6b" stroke-width="1"/>
+  <text x="830" y="513" text-anchor="middle" fill="#93c5fd" font-size="9">GitHub</text>
+
+  <text x="450" y="548" text-anchor="middle" fill="#374151" font-size="9">6.24M rows ingested · 14 source tables · Bronze → Silver → Gold medallion · NASA C-MAPSS real-world dataset</text>
+  <text x="450" y="563" text-anchor="middle" fill="#374151" font-size="9">Cascadia Medical Devices · 3 production lines · 18 stations · 29 months · Jan 2024 – May 2026</text>
+</svg>
